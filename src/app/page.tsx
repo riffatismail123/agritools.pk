@@ -1,23 +1,22 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Hero from "@/components/Hero";
 import ProductCard from "@/components/ProductCard";
-import { prisma } from "@/lib/prisma";
 import { ProductType } from "@/types";
 import { ShieldCheck, Truck, Headphones, ArrowRight } from "lucide-react";
 
-export default async function HomePage() {
-  // 1. Initialize with the correct explicit type to stop the 'any[]' error
-  let products: ProductType[] = [];
-  
-  try {
-    // 2. Fetch products and cast them to our ProductType
-    const data = await prisma.product.findMany({
-      orderBy: { createdAt: "desc" },
-    });
-    products = data as ProductType[];
-  } catch (error) {
-    console.error("Database connection failed:", error);
-    // Page remains safe, products is just an empty array []
-  }
+export default function HomePage() {
+  const [products, setProducts] = useState<ProductType[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/products") // Create an API route to fetch from Prisma
+      .then(res => res.json())
+      .then((data: ProductType[]) => setProducts(data))
+      .catch(err => console.error("DB fetch failed:", err))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <main className="max-w-7xl mx-auto px-4 py-8">
@@ -77,16 +76,14 @@ export default async function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
-          {products.length > 0 ? (
-            products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))
-          ) : (
-            // Placeholder skeletons if no products are found or DB is connecting
-            [1, 2, 3, 4].map((i) => (
-              <div key={i} className="animate-pulse bg-gray-50 h-80 rounded-2xl border border-gray-100" />
-            ))
-          )}
+          {loading
+            ? [1, 2, 3, 4].map((i) => (
+                <div key={i} className="animate-pulse bg-gray-50 h-80 rounded-2xl border border-gray-100" />
+              ))
+            : products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))
+          }
         </div>
       </section>
     </main>
