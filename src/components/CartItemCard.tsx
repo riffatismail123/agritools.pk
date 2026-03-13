@@ -15,16 +15,22 @@ export default function CartItemCard({
   const updateQuantity = (change: number) => {
     const cart: CartItemType[] = JSON.parse(localStorage.getItem("cart_items") || "[]");
     const found = cart.find((i) => i.productId === product.id);
-    
+
     if (found) {
       const newQty = found.quantity + change;
+
       if (newQty > 0) {
+        // Update quantity
         found.quantity = newQty;
-        localStorage.setItem("cart_items", JSON.stringify(cart));
-        onUpdate();
-        // Sync Navbar/Global UI
-        window.dispatchEvent(new Event("storage"));
+      } else {
+        // Remove if quantity drops to 0
+        const index = cart.findIndex((i) => i.productId === product.id);
+        if (index !== -1) cart.splice(index, 1);
       }
+
+      localStorage.setItem("cart_items", JSON.stringify(cart));
+      onUpdate();
+      window.dispatchEvent(new Event("storage")); // Sync Navbar
     }
   };
 
@@ -33,7 +39,7 @@ export default function CartItemCard({
     const updated = cart.filter((i) => i.productId !== product.id);
     localStorage.setItem("cart_items", JSON.stringify(updated));
     onUpdate();
-    window.dispatchEvent(new Event("storage"));
+    window.dispatchEvent(new Event("storage")); // Sync Navbar
   };
 
   return (
@@ -43,7 +49,7 @@ export default function CartItemCard({
         alt={product.name}
         className="w-full sm:w-24 h-32 sm:h-24 object-cover rounded-xl bg-gray-50"
       />
-      
+
       <div className="flex-1 text-center sm:text-left">
         <h3 className="font-bold text-gray-800 text-lg leading-tight">{product.name}</h3>
         <p className="text-green-600 font-bold mt-1">
@@ -52,23 +58,21 @@ export default function CartItemCard({
       </div>
 
       <div className="flex items-center bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
-        {/* Added aria-label to fix the accessibility error */}
-        <button 
-          onClick={() => updateQuantity(-1)} 
+        <button
+          onClick={() => updateQuantity(-1)}
           className="p-2 hover:bg-gray-200 transition-colors"
           aria-label="Decrease quantity"
           title="Decrease quantity"
         >
           <Minus size={16} />
         </button>
-        
+
         <span className="px-4 font-bold text-sm min-w-10 text-center">
           {item.quantity}
         </span>
 
-        {/* Added aria-label to fix the accessibility error */}
-        <button 
-          onClick={() => updateQuantity(1)} 
+        <button
+          onClick={() => updateQuantity(1)}
           className="p-2 hover:bg-gray-200 transition-colors"
           aria-label="Increase quantity"
           title="Increase quantity"

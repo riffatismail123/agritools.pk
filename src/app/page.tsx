@@ -11,11 +11,26 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/products") // Create an API route to fetch from Prisma
-      .then(res => res.json())
-      .then((data: ProductType[]) => setProducts(data))
-      .catch(err => console.error("DB fetch failed:", err))
-      .finally(() => setLoading(false));
+    const fetchProducts = async () => {
+      try {
+        const res = await fetch("/api/products");
+        const data = await res.json();
+
+        // Ensure it is an array and convert Prisma Decimal price to number
+        const parsed: ProductType[] = Array.isArray(data)
+          ? data.map((p: any) => ({ ...p, price: Number(p.price) }))
+          : [];
+
+        setProducts(parsed);
+      } catch (err) {
+        console.error("DB fetch failed:", err);
+        setProducts([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
   }, []);
 
   return (
@@ -25,16 +40,31 @@ export default function HomePage() {
       {/* Trust Badges */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16 py-8 border-y border-gray-100 bg-white/50 rounded-xl">
         <div className="flex items-center gap-4 justify-center p-4">
-          <div className="bg-green-100 p-3 rounded-full"><ShieldCheck className="text-green-600" size={32} /></div>
-          <div><h4 className="font-bold text-gray-800">Verified Sellers</h4><p className="text-sm text-gray-500">100% Secure</p></div>
+          <div className="bg-green-100 p-3 rounded-full">
+            <ShieldCheck className="text-green-600" size={32} />
+          </div>
+          <div>
+            <h4 className="font-bold text-gray-800">Verified Sellers</h4>
+            <p className="text-sm text-gray-500">100% Secure</p>
+          </div>
         </div>
         <div className="flex items-center gap-4 justify-center p-4">
-          <div className="bg-green-100 p-3 rounded-full"><Truck className="text-green-600" size={32} /></div>
-          <div><h4 className="font-bold text-gray-800">Fast Delivery</h4><p className="text-sm text-gray-500">Punjab & Sindh</p></div>
+          <div className="bg-green-100 p-3 rounded-full">
+            <Truck className="text-green-600" size={32} />
+          </div>
+          <div>
+            <h4 className="font-bold text-gray-800">Fast Delivery</h4>
+            <p className="text-sm text-gray-500">Punjab & Sindh</p>
+          </div>
         </div>
         <div className="flex items-center gap-4 justify-center p-4">
-          <div className="bg-green-100 p-3 rounded-full"><Headphones className="text-green-600" size={32} /></div>
-          <div><h4 className="font-bold text-gray-800">Expert Support</h4><p className="text-sm text-gray-500">Tool Guidance</p></div>
+          <div className="bg-green-100 p-3 rounded-full">
+            <Headphones className="text-green-600" size={32} />
+          </div>
+          <div>
+            <h4 className="font-bold text-gray-800">Expert Support</h4>
+            <p className="text-sm text-gray-500">Tool Guidance</p>
+          </div>
         </div>
       </div>
 
@@ -44,6 +74,7 @@ export default function HomePage() {
           <h2 className="text-3xl font-black text-gray-900">Top Categories</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 grid-rows-2 gap-4 h-auto md:h-137.5">
+          {/* Keep your hardcoded images as is */}
           <div className="md:col-span-2 md:row-span-2 relative group overflow-hidden rounded-3xl bg-gray-100 shadow-lg">
             <img 
               src="/tract.jpg" 
@@ -63,7 +94,8 @@ export default function HomePage() {
             <img src="/plough.jpg" alt="Agricultural plough tool" className="object-cover w-full h-full" />
           </div>
           <div className="relative group overflow-hidden rounded-3xl bg-green-700 flex flex-col items-center justify-center p-6 text-center text-white">
-            <h4 className="font-black text-xl">Seasonal Sale</h4><p className="text-green-100 text-xs mt-2">15% Off on Harvest Tools</p>
+            <h4 className="font-black text-xl">Seasonal Sale</h4>
+            <p className="text-green-100 text-xs mt-2">15% Off on Harvest Tools</p>
           </div>
         </div>
       </section>
@@ -76,14 +108,24 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
-          {loading
-            ? [1, 2, 3, 4].map((i) => (
-                <div key={i} className="animate-pulse bg-gray-50 h-80 rounded-2xl border border-gray-100" />
-              ))
-            : products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))
-          }
+          {loading ? (
+            // Loading skeletons
+            [1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="animate-pulse bg-gray-50 h-80 rounded-2xl border border-gray-100"
+              />
+            ))
+          ) : products.length > 0 ? (
+            // Products list
+            products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))
+          ) : (
+            <p className="col-span-full text-center text-gray-500">
+              No products found.
+            </p>
+          )}
         </div>
       </section>
     </main>
